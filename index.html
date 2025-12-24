@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>圣诞快乐</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            overflow: hidden;
+            position: relative;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+
+        /* 初始弹窗 */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            z-index: 9999;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #fff 0%, #f8f8f8 100%);
+            border-radius: 20px;
+            padding: 30px 25px;
+            width: 85%;
+            max-width: 350px;
+            text-align: center;
+            position: relative;
+            transform: scale(0.9);
+            animation: modalPop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.3);
+            border: 2px solid #fff;
+        }
+
+        .modal-content h2 {
+            color: #e91e63;
+            font-size: 1.5rem;
+            margin-bottom: 15px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .modal-content p {
+            color: #555;
+            font-size: 1.1rem;
+            margin-bottom: 25px;
+            line-height: 1.5;
+        }
+
+        .modal-btn {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+            color: white;
+            border: none;
+            padding: 12px 35px;
+            font-size: 1.1rem;
+            border-radius: 25px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(255, 107, 107, 0.4);
+            transition: all 0.3s;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        .modal-btn:active {
+            transform: scale(0.95);
+        }
+
+        .gift-icon {
+            font-size: 3rem;
+            margin-bottom: 10px;
+            animation: giftShake 1s ease-in-out infinite;
+        }
+
+        /* 便签容器 */
+        .notes-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* 便签样式 */
+        .note {
+            position: absolute;
+            width: 140px;
+            min-height: 80px;
+            padding: 12px 10px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: #333;
+            line-height: 1.3;
+            cursor: grab;
+            pointer-events: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            word-wrap: break-word;
+            word-break: break-word;
+            overflow: hidden;
+            transition: transform 0.2s, box-shadow 0.2s;
+            backdrop-filter: blur(2px);
+            -webkit-backdrop-filter: blur(2px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            transform-origin: center;
+        }
+
+        .note:active {
+            cursor: grabbing;
+            transform: scale(1.05) !important;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+            z-index: 9999 !important;
+        }
+
+        .note.dragging {
+            cursor: grabbing;
+            transition: none !important;
+            z-index: 9999 !important;
+            transform: rotate(5deg) scale(1.08) !important;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4) !important;
+        }
+
+        /* 弹出动画 - 回弹阻尼效果 */
+        @keyframes notePop {
+            0% {
+                transform: scale(0) rotate(-15deg);
+                opacity: 0;
+            }
+            50% {
+                transform: scale(1.15) rotate(5deg);
+            }
+            70% {
+                transform: scale(0.95) rotate(-2deg);
+            }
+            85% {
+                transform: scale(1.05) rotate(1deg);
+            }
+            100% {
+                transform: scale(1) rotate(0deg);
+                opacity: 1;
+            }
+        }
+
+        /* 闪烁动画 */
+        @keyframes flash {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        /* 模态框动画 */
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes modalPop {
+            to {
+                transform: scale(1);
+            }
+        }
+
+        @keyframes giftShake {
+            0%, 100% { transform: rotate(0deg); }
+            25% { transform: rotate(-10deg); }
+            75% { transform: rotate(10deg); }
+        }
+
+        /* 进度提示 */
+        .progress-indicator {
+            position: fixed;
+            top: 15px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255, 255, 255, 0.95);
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-size: 0.9rem;
+            font-weight: bold;
+            color: #333;
+            z-index: 10000;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+        }
+
+        .progress-indicator.show {
+            opacity: 1;
+        }
+
+        /* 颜色数组 - 五颜六色 */
+        .color-1 { background: linear-gradient(135deg, #ffebee 0%, #ffcdd2 100%); }
+        .color-2 { background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%); }
+        .color-3 { background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%); }
+        .color-4 { background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%); }
+        .color-5 { background: linear-gradient(135deg, #f3e5f5 0%, #e1bee7 100%); }
+        .color-6 { background: linear-gradient(135deg, #fff9c4 0%, #fff59d 100%); }
+        .color-7 { background: linear-gradient(135deg, #ffccbc 0%, #ffab91 100%); }
+        .color-8 { background: linear-gradient(135deg, #c8e6c9 0%, #a5d6a7 100%); }
+        .color-9 { background: linear-gradient(135deg, #b3e5fc 0%, #81d4fa 100%); }
+        .color-10 { background: linear-gradient(135deg, #e1bee7 0%, #ce93d8 100%); }
+        .color-11 { background: linear-gradient(135deg, #ffecb3 0%, #ffd54f 100%); }
+        .color-12 { background: linear-gradient(135deg, #b2dfdb 0%, #80cbc4 100%); }
+        .color-13 { background: linear-gradient(135deg, #f8bbd0 0%, #f48fb1 100%); }
+        .color-14 { background: linear-gradient(135deg, #c5cae9 0%, #9fa8da 100%); }
+        .color-15 { background: linear-gradient(135deg, #ffe082 0%, #ffd54f 100%); }
+
+        /* 隐藏提示 */
+        .hidden {
+            display: none !important;
+        }
+
+        /* 拖拽时的提示 */
+        .drag-hint {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            z-index: 10001;
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+
+        .drag-hint.show {
+            opacity: 1;
+        }
+
+        /* 响应式调整 */
+        @media (max-width: 480px) {
+            .note {
+                width: 130px;
+                min-height: 75px;
+                padding: 10px 8px;
+                font-size: 0.9rem;
+            }
+            .modal-content {
+                padding: 25px 20px;
+            }
+            .modal-content h2 {
+                font-size: 1.3rem;
+            }
+            .modal-content p {
+                font-size: 1rem;
+            }
+        }
+
+        @media (max-width: 360px) {
+            .note {
+                width: 120px;
+                min-height: 70px;
+                font-size: 0.85rem;
+            }
+        }
+
+        /* 防止页面滚动 */
+        body.no-scroll {
+            overflow: hidden;
+            position: fixed;
+            width: 100%;
+            height: 100%;
+        }
+    </style>
+</head>
+<body>
+    <!-- 初始弹窗 -->
+    <div class="modal-overlay" id="initialModal">
+        <div class="modal-content">
+            <div class="gift-icon">🎁</div>
+            <h2>艾佳佳，圣诞快乐！！！</h2>
+            
+            <button class="modal-btn" id="startBtn">确定</button>
+        </div>
+    </div>
+
+    <!-- 进度提示 -->
+    <div class="progress-indicator" id="progressIndicator" style="display:none;">便签生成中... <span id="count">0</span>/80</div>
+
+    <!-- 拖拽提示 -->
+    <div class="drag-hint" id="dragHint" style="display:none;">长按便签可拖拽移动</div>
+
+    <!-- 便签容器 -->
+    <div class="notes-container" id="notesContainer"></div>
+
+    <script>
+        // 便签内容库 - 至少80条不重复的简短话语
+        const NOTE_CONTENTS = [
+            '❤️ 记得吃饭', '😊 天气冷了', '💪 加油', '🌟 你真棒', 
+            '💕 我想你', '🌹 多喝水', '🍀 好运来', '✨ 慢慢来',
+            '💝 别熬夜', '🌈 笑一个', '🎊 要开心', '🎈 最棒',
+            '❤️ 要开心哦', '😊 注意保暖', '💪 你可以', '🌟 你最美',
+            '💕 早点睡', '🌹 多穿点', '🍀 别太累', '✨ 要加油',
+            '💝 好好吃饭', '🌈 我陪你', '🎊 多休息', '🎈 慢慢来',
+            '❤️ 要开心', '😊 别难过', '💪 最厉害', '🌟 你最好',
+            '💕 多喝水', '🌹 常开心', '🍀 要平安', '✨ 常快乐',
+            '💝 多笑笑', '🌈 好心情', '🎊 要幸福', '🎈 最可爱',
+            '❤️ 别感冒', '😊 要加油', '💪 最棒的', '🌟 你最美',
+            '💕 常想我', '🌹 要幸福', '🍀 好运气', '✨ 要努力',
+            '💝 多爱自己', '🌈 多运动', '🎊 要快乐', '🎈 最温柔',
+            '❤️ 别太拼', '😊 常联系', '💪 要坚持', '🌟 你最亮',
+            '💕 多休息', '🌹 要开心', '🍀 常平安', '✨ 要微笑',
+            '💝 好好照顾', '🌈 我想你', '🎊 要幸福', '🎈 最善良',
+            '❤️ 别难过', '😊 要快乐', '💪 最坚强', '🌟 你最棒',
+            '💕 多穿衣', '🌹 要健康', '🍀 常开心', '✨ 要努力',
+            '💝 多吃饭', '🌈 我爱你', '🎊 要开心', '🎈 最可爱',
+            '❤️ 别熬夜', '😊 要加油', '💪 最厉害', '🌟 你最美',
+            '💕 多喝水', '🌹 要幸福', '🍀 好运来', '✨ 要快乐',
+            '💝 好好休息', '🌈 我陪你', '🎊 要平安', '🎈 最温柔',
+            '❤️ 别太累', '😊 常开心', '💪 多吃饭', '🌟 你最亮'
+        ];
+
+        // 颜色数组 - 15种颜色
+        const COLORS = ['color-1', 'color-2', 'color-3', 'color-4', 'color-5', 
+                       'color-6', 'color-7', 'color-8', 'color-9', 'color-10',
+                       'color-11', 'color-12', 'color-13', 'color-14', 'color-15'];
+
+        // 表情数组 - 用于内容前缀
+        const EMOJIS = ['❤️', '😊', '💝', '💕', '🌟', '💪', '🌹', '🍀', '✨', '🎊', '🎈', '🌈'];
+
+        // 全局变量
+        let noteInterval = null;
+        let noteCount = 0;
+        let maxNotes = 80; // 40秒 * 2个/秒 = 80个
+        let isRunning = false;
+        let zIndexCounter = 100;
+        let draggedNote = null;
+        let longPressTimer = null;
+        let isDragging = false;
+        let touchStartTime = 0;
+        let startX = 0, startY = 0;
+        let initialX = 0, initialY = 0;
+
+        // DOM元素
+        const initialModal = document.getElementById('initialModal');
+        const startBtn = document.getElementById('startBtn');
+        const notesContainer = document.getElementById('notesContainer');
+        const progressIndicator = document.getElementById('progressIndicator');
+        const countSpan = document.getElementById('count');
+        const dragHint = document.getElementById('dragHint');
+        const body = document.body;
+
+        // 初始化
+        startBtn.addEventListener('click', startProgram);
+
+        function startProgram() {
+            // 关闭初始弹窗
+            initialModal.style.animation = 'fadeIn 0.3s ease reverse forwards';
+            setTimeout(() => {
+                initialModal.classList.add('hidden');
+            }, 300);
+
+            // 显示进度指示器
+            progressIndicator.classList.add('show')
+            
+            // 显示拖拽提示（3秒后）
+            setTimeout(() => {
+                dragHint.classList.add('show');
+                setTimeout(() => {
+                    dragHint.classList.remove('show');
+                }, 3000);
+            }, 2000);
+
+            // 禁止页面滚动
+            body.classList.add('no-scroll');
+
+            // 开始生成便签
+            isRunning = true;
+            noteInterval = setInterval(createNote, 500); // 每0.5秒生成一个
+
+            // 40秒后停止
+            setTimeout(stopProgram, 40000);
+        }
+
+        function createNote() {
+            if (!isRunning || noteCount >= maxNotes) return;
+
+            noteCount++;
+            countSpan.textContent = noteCount;
+
+            // 创建便签元素
+            const note = document.createElement('div');
+            note.className = 'note';
+            
+            // 随机颜色
+            const randomColor = COLORS[Math.floor(Math.random() * COLORS.length)];
+            note.classList.add(randomColor);
+
+            // 随机内容（确保不重复）
+            const content = getUniqueContent();
+            note.textContent = content;
+
+            // 随机位置（在屏幕内，留边距）
+            const margin = 20;
+            const maxX = window.innerWidth - 160; // 便签宽度 + 边距
+            const maxY = window.innerHeight - 100; // 便签高度 + 边距
+            
+            const randomX = Math.random() * maxX + margin;
+            const randomY = Math.random() * maxY + margin;
+
+            note.style.left = randomX + 'px';
+            note.style.top = randomY + 'px';
+            note.style.zIndex = zIndexCounter++;
+
+            // 添加回弹动画
+            note.style.animation = 'notePop 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55)';
+
+            // 添加闪烁效果（偶尔）
+            if (Math.random() > 0.7) {
+                note.style.animation += ', flash 1.5s ease-in-out 0.6s';
+            }
+
+            // 添加到容器
+            notesContainer.appendChild(note);
+
+            // 绑定拖拽事件
+            bindDragEvents(note);
+
+            // 检查是否铺满（最后几个便签）
+            if (noteCount > maxNotes - 10) {
+                // 随机位置更分散，铺满屏幕
+                note.style.left = (Math.random() * (window.innerWidth - 160)) + 'px';
+                note.style.top = (Math.random() * (window.innerHeight - 100)) + 'px';
+            }
+        }
+
+        function getUniqueContent() {
+            // 使用过的便签内容
+            if (!window.usedContents) window.usedContents = new Set();
+            
+            // 如果已经使用了大部分内容，重置
+            if (window.usedContents.size >= NOTE_CONTENTS.length - 10) {
+                window.usedContents.clear();
+            }
+
+            // 随机选择一个未使用的内容
+            let availableContents = NOTE_CONTENTS.filter(c => !window.usedContents.has(c));
+            if (availableContents.length === 0) {
+                availableContents = NOTE_CONTENTS;
+            }
+
+            const content = availableContents[Math.floor(Math.random() * availableContents.length)];
+            window.usedContents.add(content);
+            
+            // 随机添加表情前缀（如果内容没有表情）
+            if (!content.match(/[❤️😊💝💕🌟💪🌹🍀✨🎊🎈🌈]/)) {
+                const randomEmoji = EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
+                return randomEmoji + ' ' + content;
+            }
+
+            return content;
+        }
+
+        function stopProgram() {
+            if (noteInterval) {
+                clearInterval(noteInterval);
+                noteInterval = null;
+            }
+            isRunning = false;
+            
+            // 隐藏进度指示器
+            setTimeout(() => {
+                progressIndicator.classList.remove('show');
+            }, 1000);
+
+            // 显示完成提示（可选）
+            showCompletionHint();
+        }
+
+        function showCompletionHint() {
+            const hint = document.createElement('div');
+            hint.style.cssText = `
+                position: fixed;
+		display:none;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                background: rgba(255, 255, 255, 0.95);
+                padding: 15px 25px;
+                border-radius: 15px;
+                font-weight: bold;
+                color: #e91e63;
+                z-index: 10000;
+                box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+                animation: fadeIn 0.3s ease;
+            `;
+            hint.textContent = '✨ 便签生成完毕，长按拖拽移动';
+            document.body.appendChild(hint);
+
+            setTimeout(() => {
+                hint.style.opacity = '0';
+                hint.style.transition = 'opacity 0.3s';
+                setTimeout(() => hint.remove(), 300);
+            }, 3000);
+        }
+
+        // 拖拽功能实现
+        function bindDragEvents(note) {
+            let touchTimeout;
+            let startX, startY, initialX, initialY;
+            let isDragging = false;
+
+            // 触摸开始
+            note.addEventListener('touchstart', function(e) {
+                if (isDragging) return;
+                
+                const touch = e.touches[0];
+                startX = touch.clientX;
+                startY = touch.clientY;
+                
+                // 获取当前便签的当前位置
+                const transform = note.style.transform;
+                const matrix = transform.match(/matrix.*\((.+)\)/);
+                if (matrix) {
+                    const values = matrix[1].split(', ');
+                    initialX = parseFloat(values[4]) || 0;
+                    initialY = parseFloat(values[5]) || 0;
+                } else {
+                    initialX = 0;
+                    initialY = 0;
+                }
+
+                // 长按检测
+                touchStartTime = Date.now();
+                longPressTimer = setTimeout(() => {
+                    isDragging = true;
+                    note.classList.add('dragging');
+                    note.style.zIndex = ++zIndexCounter;
+                    body.style.cursor = 'grabbing';
+                    
+                    // 震动反馈（如果支持）
+                    if (navigator.vibrate) {
+                        navigator.vibrate(50);
+                    }
+
+                    // 显示提示
+                    dragHint.textContent = '拖拽中...';
+                    dragHint.classList.add('show');
+                }, 500); // 500ms长按
+            }, { passive: true });
+
+            // 触摸移动
+            note.addEventListener('touchmove', function(e) {
+                if (!isDragging) {
+                    // 如果还在长按检测中，但移动了，就取消
+                    if (longPressTimer && Math.abs(e.touches[0].clientX - startX) > 10 || 
+                        Math.abs(e.touches[0].clientY - startY) > 10) {
+                        clearTimeout(longPressTimer);
+                        longPressTimer = null;
+                    }
+                    return;
+                }
+
+                e.preventDefault();
+                const touch = e.touches[0];
+                const deltaX = touch.clientX - startX;
+                const deltaY = touch.clientY - startY;
+
+                // 更新位置
+                const newX = initialX + deltaX;
+                const newY = initialY + deltaY;
+                
+                note.style.transform = `translate(${newX}px, ${newY}px) rotate(5deg) scale(1.08)`;
+
+                // 边界检测
+                const rect = note.getBoundingClientRect();
+                if (rect.left < 0) note.style.transform = `translate(0, ${newY}px) rotate(5deg) scale(1.08)`;
+                if (rect.right > window.innerWidth) note.style.transform = `translate(${window.innerWidth - rect.width}px, ${newY}px) rotate(5deg) scale(1.08)`;
+                if (rect.top < 0) note.style.transform = `translate(${newX}px, 0) rotate(5deg) scale(1.08)`;
+                if (rect.bottom > window.innerHeight) note.style.transform = `translate(${newX}px, ${window.innerHeight - rect.height}px) rotate(5deg) scale(1.08)`;
+
+            }, { passive: false });
+
+            // 触摸结束
+            note.addEventListener('touchend', function(e) {
+                clearTimeout(longPressTimer);
+                longPressTimer = null;
+
+                if (isDragging) {
+                    isDragging = false;
+                    note.classList.remove('dragging');
+                    body.style.cursor = 'default';
+                    
+                    // 保持最终位置
+                    const transform = note.style.transform;
+                    const matrix = transform.match(/translate\((.+)px, (.+)px\)/);
+                    if (matrix) {
+                        const x = parseFloat(matrix[1]);
+                        const y = parseFloat(matrix[2]);
+                        note.style.left = (note.offsetLeft + x) + 'px';
+                        note.style.top = (note.offsetTop + y) + 'px';
+                        note.style.transform = 'none';
+                    }
+
+                    // 隐藏提示
+                    setTimeout(() => {
+                        dragHint.classList.remove('show');
+                        dragHint.textContent = '长按便签可拖拽移动';
+                    }, 1000);
+
+                    // 震动反馈
+                    if (navigator.vibrate) {
+                        navigator.vibrate(30);
+                    }
+                } else {
+                    // 短按：轻微放大效果
+                    const touchDuration = Date.now() - touchStartTime;
+                    if (touchDuration < 500) {
+                        note.style.transform = 'scale(1.1)';
+                        setTimeout(() => {
+                            note.style.transform = 'none';
+                        }, 200);
+                    }
+                }
+            });
+
+            // 鼠标事件（桌面端支持）
+            note.addEventListener('mousedown', function(e) {
+                if (e.button !== 0) return; // 只处理左键
+                
+                startX = e.clientX;
+                startY = e.clientY;
+                
+                const transform = note.style.transform;
+                const matrix = transform.match(/matrix.*\((.+)\)/);
+                if (matrix) {
+                    const values = matrix[1].split(', ');
+                    initialX = parseFloat(values[4]) || 0;
+                    initialY = parseFloat(values[5]) || 0;
+                } else {
+                    initialX = 0;
+                    initialY = 0;
+                }
+
+                touchStartTime = Date.now();
+                longPressTimer = setTimeout(() => {
+                    isDragging = true;
+                    note.classList.add('dragging');
+                    note.style.zIndex = ++zIndexCounter;
+                    body.style.cursor = 'grabbing';
+                    
+                    document.addEventListener('mousemove', onMouseMove);
+                    document.addEventListener('mouseup', onMouseUp);
+                    
+                    dragHint.textContent = '拖拽中...';
+                    dragHint.classList.add('show');
+                }, 500);
+            });
+
+            function onMouseMove(e) {
+                if (!isDragging) return;
+                
+                const deltaX = e.clientX - startX;
+                const deltaY = e.clientY - startY;
+                
+                const newX = initialX + deltaX;
+                const newY = initialY + deltaY;
+                
+                note.style.transform = `translate(${newX}px, ${newY}px) rotate(5deg) scale(1.08)`;
+            }
+
+            function onMouseUp(e) {
+                clearTimeout(longPressTimer);
+                longPressTimer = null;
+                
+                if (isDragging) {
+                    isDragging = false;
+                    note.classList.remove('dragging');
+                    body.style.cursor = 'default';
+                    
+                    const transform = note.style.transform;
+                    const matrix = transform.match(/translate\((.+)px, (.+)px\)/);
+                    if (matrix) {
+                        const x = parseFloat(matrix[1]);
+                        const y = parseFloat(matrix[2]);
+                        note.style.left = (note.offsetLeft + x) + 'px';
+                        note.style.top = (note.offsetTop + y) + 'px';
+                        note.style.transform = 'none';
+                    }
+
+                    setTimeout(() => {
+                        dragHint.classList.remove('show');
+                        dragHint.textContent = '长按便签可拖拽移动';
+                    }, 1000);
+
+                    document.removeEventListener('mousemove', onMouseMove);
+                    document.removeEventListener('mouseup', onMouseUp);
+                } else {
+                    const clickDuration = Date.now() - touchStartTime;
+                    if (clickDuration < 500) {
+                        note.style.transform = 'scale(1.1)';
+                        setTimeout(() => {
+                            note.style.transform = 'none';
+                        }, 200);
+                    }
+                }
+            }
+        }
+
+        // 防止页面滚动和缩放
+        document.addEventListener('touchmove', function(e) {
+            if (e.touches.length > 1) {
+                e.preventDefault(); // 禁止双指缩放
+            }
+        }, { passive: false });
+
+        document.addEventListener('gesturestart', function(e) {
+            e.preventDefault(); // 禁止手势
+        });
+
+        // 页面可见性变化处理
+        document.addEventListener('visibilitychange', function() {
+            if (document.hidden && isRunning) {
+                // 页面隐藏时暂停
+                clearInterval(noteInterval);
+            } else if (!document.hidden && isRunning && noteCount < maxNotes) {
+                // 页面显示时继续
+                noteInterval = setInterval(createNote, 500);
+            }
+        });
+    </script>
+</body>
+</html>
